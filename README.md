@@ -135,7 +135,9 @@ simex/
 │   └── config/            # Settings
 ├── examples/              # Usage examples
 │   ├── simex_run.py       # Basic example
+│   ├── simple_vsl/        # SUMO rule-based VSL example
 │   └── marl_vsl/          # SUMO/MARL VSL examples
+├── docker/                # SimEx image with a chosen SUMO version
 └── tests/
 ```
 
@@ -181,14 +183,36 @@ python examples/simex_run.py compare   # parallel vs sequential
 ### Notebook (`examples/notebooks/SimEx_test_notebook.ipynb`)
 Interactive walkthrough of the SimEx API.
 
-### MARL VSL examples (`examples/marl_vsl/`)
-Traffic controller examples using SUMO via TraCI. Requires a `sumo_config.ini` copied and filled in from `sumo_config_example.ini`.
+### Simple VSL example (`examples/simple_vsl/`)
+Rule-based proportional VSL controller on the motorway model in `model_MD/`, using SUMO via TraCI. No MARL and no training. Requires a `sumo_config.ini` in `examples/simple_vsl/`, copied and filled in from `sumo_config_example.ini` there (or use Docker, below). The scripts use that file from any working directory; `$SIMEX_SUMO_CONFIG` points them to another one.
 
-**Simple VSL** (`run_vsl_simple.py`): single SimEx run with a rule-based proportional VSL controller. No training required.
+**Single run** (`run_vsl_simple.py`): one SimEx run with the VSL controller. The `novsl` argument runs the no-control baseline on the same model.
 ```bash
-cd examples/marl_vsl
-python run_vsl_simple.py
+cd examples/simple_vsl
+python run_vsl_simple.py         # VSL controller -> results_dir_simple_vsl-<timestamp>/
+python run_vsl_simple.py novsl   # no control     -> results_dir_simple_novsl-<timestamp>/
 ```
+
+**VSL vs NOVSL comparison** (`run_vsl_vs_novsl.sh`, `plot_vsl_vs_novsl.py`): runs both cases above with the SUMO from `sumo_config.ini`, then plots the smoothed SimEx approximations, the fitted pieces and the simulated runs, with the difference VSL − NOVSL and the demand ranges where VSL has lower TTS. The figure goes to `figures/vsl_vs_novsl.png` (and `.pdf`). Run from the repo root:
+```bash
+bash examples/simple_vsl/run_vsl_vs_novsl.sh               # run VSL and NOVSL, then plot
+bash examples/simple_vsl/run_vsl_vs_novsl.sh --reuse-vsl   # keep the newest VSL run, run only NOVSL
+```
+`--reuse-novsl` keeps the newest NOVSL run; with both flags only the plot is redone. `--tolerance` sets the TTS difference [veh·h] below which both count as equal (default 12).
+
+**Docker with a chosen SUMO version** (`docker/`): builds an image with the given SUMO version from PyPI (`eclipse-sumo`, with matching `traci` and `sumolib`), mounts the repository and runs the VSL vs NOVSL comparison in it. No local SUMO or `sumo_config.ini` is needed; the container writes its own config pointing to `model_MD/`. Requires Docker; run from the repo root:
+```bash
+bash docker/run_sumo_docker.sh 1.20.0
+```
+Results go to `runs/sumo-<version>/` (SimEx run folders) and `figures/vsl_vs_novsl_sumo-<version>.png` (and `.pdf`), owned by the user who started the container. Results depend on the SUMO version: SUMO 1.20.0 reproduces the interval borders of the VSL use case in the WSC 2026 paper, later versions return different TTS values near congestion onset. The image is `linux/amd64`, so on Apple Silicon it runs emulated.
+
+The same image runs the test suite, including the SUMO and MARL simulator tests, which compare exact TTS values and therefore pass only with the SUMO version they were recorded with:
+```bash
+bash docker/run_sumo_docker.sh 1.21.0 tests
+```
+
+### MARL VSL examples (`examples/marl_vsl/`)
+Multi-agent reinforcement learning VSL controller (DWL-ST-VSL) using SUMO via TraCI. Requires a `sumo_config.ini` copied and filled in from `sumo_config_example.ini`.
 
 **MARL VSL loop** (`run_vsl_loop.py`): iterative SimEx loop that trains MARL agents on demand regions where the VSL controller underperforms a no-VSL baseline. Pre-trained weights are provided in `marl_training_file/`.
 ```bash
