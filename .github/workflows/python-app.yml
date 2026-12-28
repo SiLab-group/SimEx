@@ -27,10 +27,20 @@ jobs:
         python-version: "3.10"
 
     - name: Install dependencies
+      env:
+        # SUMO version the SUMO and MARL simulator tests were recorded with; they compare exact TTS values
+        SUMO_VERSION: "1.20.0"
       run: |
         python -m pip install --upgrade pip
         pip install flake8 pytest pytest-cov
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install "eclipse-sumo==${SUMO_VERSION}" "traci==${SUMO_VERSION}" "sumolib==${SUMO_VERSION}"
+
+    - name: Set up SUMO config
+      run: |
+        python scripts/generate_ci_sumo_config.py
+        SUMO_HOME=$(python -c "import sumo, os; print(os.path.dirname(sumo.__file__))")
+        echo "SUMO_HOME=$SUMO_HOME" >> $GITHUB_ENV
 
     - name: Lint with flake8
       run: |
