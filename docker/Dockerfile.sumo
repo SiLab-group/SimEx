@@ -1,0 +1,22 @@
+# SimEx runtime with a chosen SUMO version from PyPI (eclipse-sumo bundles its libraries on Linux).
+# The repository is mounted at /simex when the container runs; see docker/run_sumo_docker.sh.
+FROM python:3.10-slim-bookworm
+
+# X11/OpenGL runtime libraries the sumo binary links to, also for command-line runs.
+# This layer and the Python packages below do not depend on SUMO_VERSION, so all versions share them.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libgl1 libglu1-mesa libx11-6 libxext6 libxrender1 libxcursor1 libxft2 libxrandr2 libxfixes3 libxi6 \
+       libfontconfig1 libfreetype6 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir "matplotlib~=3.8.0" "numpy~=1.26.0" "scikit-learn~=1.3.0" "pandas~=2.2.2" "pytest~=8.0"
+
+# traci and sumolib in the same version as SUMO; SimEx itself comes from the mounted repo
+ARG SUMO_VERSION=1.20.0
+ENV SUMO_VERSION=${SUMO_VERSION}
+RUN pip install --no-cache-dir "eclipse-sumo==${SUMO_VERSION}" "traci==${SUMO_VERSION}" "sumolib==${SUMO_VERSION}"
+
+ENV PYTHONPATH=/simex \
+    MPLBACKEND=Agg
+WORKDIR /simex

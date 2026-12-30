@@ -18,6 +18,15 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    # The SUMO simulator tests compare exact TTS values and run only with the SUMO version they were
+    # recorded with: simple VSL with 1.20.0, MARL with 1.21.0. Each job skips the other's tests.
+    strategy:
+      fail-fast: false
+      matrix:
+        sumo-version: ["1.20.0", "1.21.0"]
+
+    name: build (SUMO ${{ matrix.sumo-version }})
+
     steps:
     - uses: actions/checkout@v4
 
@@ -27,10 +36,19 @@ jobs:
         python-version: "3.10"
 
     - name: Install dependencies
+      env:
+        SUMO_VERSION: ${{ matrix.sumo-version }}
       run: |
         python -m pip install --upgrade pip
         pip install flake8 pytest pytest-cov
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install "eclipse-sumo==${SUMO_VERSION}" "traci==${SUMO_VERSION}" "sumolib==${SUMO_VERSION}"
+
+    - name: Set up SUMO config
+      run: |
+        python scripts/generate_ci_sumo_config.py
+        SUMO_HOME=$(python -c "import sumo, os; print(os.path.dirname(sumo.__file__))")
+        echo "SUMO_HOME=$SUMO_HOME" >> $GITHUB_ENV
 
     - name: Lint with flake8
       run: |
@@ -42,7 +60,8 @@ jobs:
         pytest tests/ --cov=simex --cov-report=xml --cov-report=term
 
     - name: Coverage Comment
-      if: github.event_name == 'pull_request'
+      # One coverage comment per pull request, from the MARL job
+      if: github.event_name == 'pull_request' && matrix.sumo-version == '1.21.0'
       uses: py-cov-action/python-coverage-comment-action@v3
       with:
         GITHUB_TOKEN: ${{ github.token }}

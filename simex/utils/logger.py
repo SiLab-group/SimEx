@@ -100,8 +100,9 @@ class Logger:
         plt.show()
 
     def _write_results(self):
+        # Fitted intervals in x order; the sigmoid smoothing joins each piece to the one on its left
+        self.all_fit_intervals_data.sort(key=lambda x: x['interval'][0])
         if not self.remaining_unfit_intervals:
-            self.all_fit_intervals_data.sort(key=lambda x: x['interval'][0])
             result_entry = "No unfit interval(s) left.\n"
             self.file.write(result_entry)
             self.file.flush()  # Ensure the message is written immediately

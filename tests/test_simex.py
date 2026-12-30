@@ -452,16 +452,13 @@ class TestSimexEndToEnd:
         assert os.path.exists(result_file)
 
 
-# SUMO-dependent tests (skipped in CI)
+# MARL simulator tests: exact TTS values recorded with SUMO 1.21.0, skipped with any other SUMO version.
+# The simple VSL simulator tests (SUMO 1.20.0) are in test_simple_vsl.py.
+
+from tests.sumo_helpers import requires_sumo
 
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_marl_vsl_dir = os.path.join(_root, 'examples', 'marl_vsl')
-
-# Check that the sumo binary is actually available (settings reads sumo_config.ini from cwd at import
-# time — if pytest runs from repo root the binary path will be empty even if the config file exists)
-from simex.config.settings import SumoVsl
-_has_sumo = bool(SumoVsl.sumo_path) and os.path.isfile(SumoVsl.sumo_path)
-_sumo_reason = "requires SUMO — run pytest from examples/marl_vsl/ with sumo_config.ini present"
+_requires_marl_sumo = requires_sumo("1.21.0")
 
 _mod_x_list = [
     [2600.0, 2681.5384615384614, 2766.153846153846, 2853.846153846154, 2944.6153846153848,
@@ -470,7 +467,7 @@ _mod_x_list = [
 ]
 
 
-@pytest.mark.skipif(not _has_sumo, reason=_sumo_reason)
+@_requires_marl_sumo
 def test_simulator_marl_novsl():
     os.environ['MARL_MODEL_PATH'] = os.path.join(_root, 'marl_model_MD', '')
     mod_x, sim_y_list = SimulatorController.simulate(_mod_x_list, MarlSimulator.marl_novsl_simulator)
@@ -482,7 +479,7 @@ def test_simulator_marl_novsl():
     ]
 
 
-@pytest.mark.skipif(not _has_sumo, reason=_sumo_reason)
+@_requires_marl_sumo
 def test_simulator_marl_novsl_parallel():
     os.environ['MARL_MODEL_PATH'] = os.path.join(_root, 'marl_model_MD', '')
     mod_x, sim_y_list = SimulatorController.simulate_parallel(
@@ -496,7 +493,7 @@ def test_simulator_marl_novsl_parallel():
     ]
 
 
-@pytest.mark.skipif(not _has_sumo, reason=_sumo_reason)
+@_requires_marl_sumo
 def test_simulator_marl_vsl():
     os.environ['MARL_PATH_TRAIN'] = os.path.join(_root, 'marl_training_file', '')
     os.environ['MARL_MODEL_PATH'] = os.path.join(_root, 'marl_model_MD', '')
@@ -509,6 +506,7 @@ def test_simulator_marl_vsl():
     ]
 
 
+@_requires_marl_sumo
 @pytest.mark.xfail
 def test_simulator_marl_vsl_parallel():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

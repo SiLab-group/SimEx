@@ -120,6 +120,7 @@ dmypy.json
 
 # SimEx specific
 results_dir_*/
+runs/
 *.pdf
 *.pkl
 notebooks/*
