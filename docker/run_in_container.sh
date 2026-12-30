@@ -11,7 +11,7 @@ mode="${1:-compare}"
 sumo_bin="$(python -c 'import sumo, os; print(os.path.join(os.path.dirname(sumo.__file__), "bin", "sumo"))')"
 "$sumo_bin" --version | sed -n 1p
 
-cat > /tmp/sumo_config.ini <<EOF
+cat > /tmp/simex_docker_sumo.ini <<EOF
 [SUMO]
 MODEL_PATH = /simex/model_MD/
 SUMO_PATH = ${sumo_bin}
@@ -20,7 +20,7 @@ SUMO_PATH = ${sumo_bin}
 RESULTS_PATH = /simex/marl_training_file/
 MODEL_PATH = /simex/marl_model_MD/
 EOF
-export SIMEX_SUMO_CONFIG=/tmp/sumo_config.ini
+export SIMEX_SUMO_CONFIG=/tmp/simex_docker_sumo.ini
 
 tag="sumo-${SUMO_VERSION}"
 

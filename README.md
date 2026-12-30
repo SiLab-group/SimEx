@@ -200,16 +200,17 @@ bash examples/simple_vsl/run_vsl_vs_novsl.sh --reuse-vsl   # keep the newest VSL
 ```
 `--reuse-novsl` keeps the newest NOVSL run; with both flags only the plot is redone. `--tolerance` sets the TTS difference [veh·h] below which both count as equal (default 12).
 
-**Docker with a chosen SUMO version** (`docker/`): builds an image with the given SUMO version from PyPI (`eclipse-sumo`, with matching `traci` and `sumolib`), mounts the repository and runs the VSL vs NOVSL comparison in it. No local SUMO or `sumo_config.ini` is needed; the container writes its own config pointing to `model_MD/`. Requires Docker; run from the repo root:
+**Docker with a chosen SUMO version** (`docker/`): builds an image with a SUMO version from PyPI (`eclipse-sumo`, with matching `traci` and `sumolib`), mounts the repository and runs in it the VSL vs NOVSL comparison (`compare`) or the test suite including the SUMO simulator tests (`tests`). No local SUMO or `sumo_config.ini` is needed; the container writes its own config pointing to `model_MD/` and `marl_model_MD/`. Requires Docker; run from the repo root:
 ```bash
-bash docker/run_sumo_docker.sh 1.20.0
+bash docker/run_sumo_docker.sh                  # compare with SUMO 1.20.0, then tests with SUMO 1.20.0 and 1.21.0
+bash docker/run_sumo_docker.sh compare          # VSL vs NOVSL only, SUMO 1.20.0
+bash docker/run_sumo_docker.sh tests            # tests only, SUMO 1.20.0 and 1.21.0
+bash docker/run_sumo_docker.sh tests 1.21.0     # tests with one SUMO version
+bash docker/run_sumo_docker.sh compare 1.26.0   # any other SUMO version
 ```
-Results go to `runs/sumo-<version>/` (SimEx run folders) and `figures/vsl_vs_novsl_sumo-<version>.png` (and `.pdf`), owned by the user who started the container. Results depend on the SUMO version: SUMO 1.20.0 reproduces the interval borders of the VSL use case in the WSC 2026 paper, later versions return different TTS values near congestion onset. The image is `linux/amd64`, so on Apple Silicon it runs emulated.
+Results go to `runs/sumo-<version>/` (SimEx run folders), `runs/sumo-<version>-tests/` (test output) and `figures/vsl_vs_novsl_sumo-<version>.png` (and `.pdf`), owned by the user who started the container. The image is `linux/amd64`, so on Apple Silicon it runs emulated.
 
-The same image runs the test suite, including the SUMO and MARL simulator tests, which compare exact TTS values and therefore pass only with the SUMO version they were recorded with:
-```bash
-bash docker/run_sumo_docker.sh 1.21.0 tests
-```
+Results depend on the SUMO version, so each part runs with the version its reference results come from. SUMO 1.20.0 reproduces the interval borders of the VSL use case in the WSC 2026 paper (later versions return different TTS values near congestion onset). The simulator tests compare exact TTS values and run only with the version they were recorded with: `tests/test_simple_vsl.py` with SUMO 1.20.0, the MARL tests in `tests/test_simex.py` with SUMO 1.21.0; with any other version they are skipped. CI runs the test suite once with each of the two versions.
 
 ### MARL VSL examples (`examples/marl_vsl/`)
 Multi-agent reinforcement learning VSL controller (DWL-ST-VSL) using SUMO via TraCI. Requires a `sumo_config.ini` copied and filled in from `sumo_config_example.ini`.
